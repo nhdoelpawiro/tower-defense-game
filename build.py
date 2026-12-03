@@ -1,4 +1,4 @@
-#!/bin/python3
+#!/usr/bin/python3
 import os
 import glob
 import sys
@@ -89,7 +89,7 @@ CONFIG["CFLAGS"] += ['-Werror', '-Wall', '-Wextra', '-Wpointer-arith', '-Wshadow
 CONFIG["CFLAGS"] += ['-march=native', '-mtune=native']
 CONFIG["CXXFLAGS"] = []
 CONFIG["ASFLAGS"] = ['-felf64']
-CONFIG["LDFLAGS"] = ['-Wl,--build-id=none', '-ffunction-sections', '-fdata-sections', '-O0', '-march=native', '-mtune=native', '-lopcodes', '-liberty', '-lbfd']
+CONFIG["LDFLAGS"] = ['-Wl,--build-id=none', '-ffunction-sections', '-fdata-sections', '-O0', '-march=native', '-mtune=native']
 CONFIG["INCPATHS"] = ['-Iinclude', '-I /usr/include', '-I./']
 if "imageSize" not in CONFIG:
     CONFIG["imageSize"] = '128m'
@@ -455,15 +455,10 @@ def cleanFiles(dirs: list[str]):
                 print(f"RM    {file}")
                 callCmd(f"rm -f {file}")
 
-def atExitFunc():
-    currentUser = os.getlogin()
-    callCmd(f"chown -R {currentUser}:{currentUser} ./")
-
 dirs = ["assembler", "emulator"]
 
 def main():
     # global force_rebuild
-    atexit.register(atExitFunc)
     # if "clean" in sys.argv:
     #     force_rebuild = True
     if force_rebuild:
