@@ -5,6 +5,10 @@ __pycache__/
 
 # C extensions
 *.so
+bin
+.build-cache
+*.txt
+*.old
 
 # Distribution / packaging
 .Python
