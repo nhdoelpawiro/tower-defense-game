@@ -89,7 +89,7 @@ CONFIG["CFLAGS"] += ['-Werror', '-Wall', '-Wextra', '-Wpointer-arith', '-Wshadow
 CONFIG["CFLAGS"] += ['-march=native', '-mtune=native']
 CONFIG["CXXFLAGS"] = []
 CONFIG["ASFLAGS"] = ['-felf64']
-CONFIG["LDFLAGS"] = ['-Wl,--build-id=none', '-ffunction-sections', '-fdata-sections', '-O0', '-march=native', '-mtune=native']
+CONFIG["LDFLAGS"] = ['-Wl,--build-id=none', '-ffunction-sections', '-fdata-sections', '-O0', '-march=native', '-mtune=native', '-lglfw', '-lm']
 CONFIG["INCPATHS"] = ['-Iinclude', '-I /usr/include', '-I./']
 if "imageSize" not in CONFIG:
     CONFIG["imageSize"] = '128m'
