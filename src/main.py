@@ -3,6 +3,7 @@ import renderer
 import pygame
 import birds.bird
 import birds.green
+import birds.red
 
 def randomCells(count, width, height, cellSize):
     """Return `count` distinct grid-aligned positions that fit fully on screen."""
@@ -13,8 +14,8 @@ def randomCells(count, width, height, cellSize):
 
 def main():
     render = renderer.Renderer(1280, 720)
-    positions = randomCells(10, render.width, render.height, birds.bird.Bird.SIZE)
-    birdies = [birds.green.GreenBird(pos) for pos in positions]
+    positions = randomCells(20, render.width, render.height, birds.bird.Bird.SIZE)
+    birdies = [random.choice((birds.green.GreenBird, birds.red.RedBird))(pos) for pos in positions]
     clock = pygame.time.Clock()
     running = True
     while running:
