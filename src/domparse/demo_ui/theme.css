@@ -1,0 +1,10 @@
+/* Colors only, pulled in by style.css with @import. */
+body { background: #1e1e2e; color: #cdd6f4; }
+header { background: #89b4fa; color: #1e1e2e; }
+.gold { background: #fab387; }
+.sidebar { background: #313244; }
+.btn { background: #45475a; }
+.content { background: rgba(205, 214, 244, 0.1); }
+.card { background: #f38ba8; color: #1e1e2e; }
+.card.alt { background: #a6e3a1; }
+.hot { background: #f9e2af; }
