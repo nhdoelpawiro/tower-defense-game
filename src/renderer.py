@@ -11,7 +11,7 @@ class Renderer:
         pygame.display.flip()
 
     def drawSquare(self, pos, size, r, g, b, a=255):
-        pygame.draw.rect(self.window, (r, g, b, a), (pos[0], pos[1], size[0], size[1]), width=2)
+        pygame.draw.rect(self.window, (r, g, b, a), (pos[0], pos[1], size[0], size[1]))
 
     def fillBackground(self, r, g, b, a=255):
         pygame.draw.rect(self.window, (r, g, b, a), (0, 0, self.width, self.height))

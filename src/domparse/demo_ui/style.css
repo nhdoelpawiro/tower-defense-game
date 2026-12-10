@@ -1,0 +1,17 @@
+@import "theme.css";
+
+html, body { height: 100%; margin: 0; }
+body { display: flex; flex-direction: column; font-family: sans-serif; font-size: 16px; }
+
+header { position: relative; display: flex; align-items: center; height: 60px;
+         padding: 0 16px; border-bottom: 4px solid #74c7ec; }
+h1 { font-size: 24px; margin: 0; }
+.gold { position: absolute; right: 16px; top: 14px; padding: 4px 10px; font-weight: bold; }
+
+main { flex: 1; display: flex; gap: 12px; padding: 12px; }
+.sidebar { width: 180px; padding: 8px; display: flex; flex-direction: column; gap: 8px; }
+.btn { padding: 6px; text-align: center; border: 1px solid #585b70; }
+
+.content { flex: 1; display: flex; flex-direction: column; gap: 8px; padding: 8px; }
+.card { padding: 10px; border: 2px solid white; }
+.half { width: 50%; align-self: center; text-align: center; }
