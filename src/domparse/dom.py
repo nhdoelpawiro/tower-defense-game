@@ -25,6 +25,8 @@ class Element(Node):
         self.attrs: dict[str, str] = dict(attrs or {})
         self.children: list[Node] = []
         self.style: dict[str, str] = {}  # computed style, filled by cascade
+        self.line: int | None = None  # source line of the start tag, for messages
+        self.hovered = False  # under the mouse (or an ancestor of what is), for :hover
 
     # --- attributes -------------------------------------------------------
     @property
@@ -34,6 +36,18 @@ class Element(Node):
     @property
     def classes(self) -> list[str]:
         return self.attrs.get("class", "").split()
+
+    def add_class(self, name: str) -> None:
+        if name not in self.classes:
+            self.attrs["class"] = " ".join([*self.classes, name])
+
+    def remove_class(self, name: str) -> None:
+        self.attrs["class"] = " ".join(c for c in self.classes if c != name)
+
+    def set_text(self, text: str) -> None:
+        """Replace all content with plain text (like JavaScript's textContent = ...)."""
+        self.children = []
+        self.append(Text(text))
 
     # --- tree -------------------------------------------------------------
     @property
@@ -102,6 +116,7 @@ class Element(Node):
 class Document(Element):
     def __init__(self) -> None:
         super().__init__("#document")
+        self.cascade = None  # cascade.CascadeState once styles are computed
 
     @property
     def document_element(self) -> Element | None:

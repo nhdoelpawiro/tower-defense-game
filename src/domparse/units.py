@@ -3,6 +3,9 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
+from functools import lru_cache
+
+from . import calc
 
 _LENGTH = re.compile(r"(-?(?:\d+\.?\d*|\.\d+))(px|%|em|rem|vw|vh|vmin|vmax|pt)?")
 FONT_KEYWORDS = {
@@ -27,13 +30,26 @@ def to_px(
 ) -> float | None:
     """Resolve a length to pixels.
 
-    `ref` is what percentages are relative to. Returns None for `auto`,
-    `none`, unresolvable percentages and anything unsupported (e.g. calc()).
+    `ref` is what percentages are relative to. calc(), min(), max() and
+    clamp() are evaluated. Returns None for `auto`, `none`, unresolvable
+    percentages and anything unsupported.
     """
     if value is None:
         return None
+    return _to_px(str(value), ref, font_size, vp)
+
+
+@lru_cache(maxsize=8192)  # layout asks for the same few lengths thousands of times
+def _to_px(
+    value: str,
+    ref: float | None = None,
+    font_size: float = 16.0,
+    vp: Viewport | None = None,
+) -> float | None:
     m = _LENGTH.fullmatch(str(value).strip().lower())
     if not m:
+        if "(" in str(value):
+            return calc.evaluate(str(value), lambda tok: to_px(tok, ref, font_size, vp))
         return None
     n, unit = float(m.group(1)), m.group(2)
     if unit in (None, "px"):
@@ -57,7 +73,9 @@ def to_px(
     return n * side / 100
 
 
-def resolve_font_size(value: str | None, parent_px: float, root_px: float) -> float:
+def resolve_font_size(
+    value: str | None, parent_px: float, root_px: float, vw: float = 0.0, vh: float = 0.0
+) -> float:
     if value is None:
         return parent_px
     v = value.strip().lower()
@@ -67,5 +85,5 @@ def resolve_font_size(value: str | None, parent_px: float, root_px: float) -> fl
         return parent_px * 1.2
     if v == "smaller":
         return parent_px / 1.2
-    px = to_px(v, parent_px, parent_px, Viewport(root_font=root_px))
+    px = to_px(v, parent_px, parent_px, Viewport(vw, vh, root_px))
     return parent_px if px is None or px < 0 else px

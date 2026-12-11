@@ -54,14 +54,27 @@ class TextFragment:
     text: str
     font: FontSpec
     element: Element
+    letter_spacing: float = 0.0  # extra px after each character
 
 
 def font_from_style(style: dict[str, str]) -> FontSpec:
-    family = style.get("font-family", "sans-serif").split(",")[0].strip().strip("\"'")
+    # the whole fallback list, e.g. "inter,segoe ui,arial,sans-serif": the backend picks
+    family = ",".join(
+        name.strip().strip("\"'").lower()
+        for name in style.get("font-family", "sans-serif").split(",")
+        if name.strip().strip("\"'")
+    )
     weight = style.get("font-weight", "normal").strip().lower()
     bold = weight in ("bold", "bolder") or (weight.isdigit() and int(weight) >= 600)
     italic = style.get("font-style", "normal").strip().lower() in ("italic", "oblique")
     return FontSpec(family or "sans-serif", font_size(style), bold, italic)
+
+
+def letter_spacing(style: dict[str, str], font: FontSpec) -> float:
+    value = style.get("letter-spacing", "normal").strip().lower()
+    if value == "normal":
+        return 0.0
+    return to_px(value, None, font.size) or 0.0
 
 
 def line_height(style: dict[str, str], font: FontSpec, measurer: TextMeasurer) -> float:

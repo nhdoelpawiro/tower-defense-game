@@ -1,7 +1,7 @@
 """CSS selector parsing, specificity and matching.
 
 Supported: type, *, #id, .class, [attr], [attr=|~=|^=|$=|*=||=value],
-:first-child, :last-child, :only-child, :root, :empty and the
+:first-child, :last-child, :only-child, :root, :empty, :hover and the
 descendant ( ), child (>), adjacent (+) and sibling (~) combinators.
 Anything else raises ValueError, which drops the whole rule (as in CSS).
 """
@@ -25,7 +25,7 @@ _TOKEN = re.compile(
     """,
     re.X,
 )
-_PSEUDOS = frozenset({"first-child", "last-child", "only-child", "root", "empty"})
+_PSEUDOS = frozenset({"first-child", "last-child", "only-child", "root", "empty", "hover"})
 
 
 @dataclass
@@ -80,6 +80,8 @@ def _pseudo_ok(el: Element, pseudo: str) -> bool:
         return isinstance(el.parent, Document)
     if pseudo == "empty":
         return all(isinstance(c, Text) and not c.data for c in el.children)
+    if pseudo == "hover":  # set by events.update_hover for the element under the mouse
+        return el.hovered
     return False
 
 

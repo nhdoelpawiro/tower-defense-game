@@ -4,7 +4,7 @@ Supported: flex-direction (row/column and -reverse order), gap,
 flex-grow/shrink/basis, justify-content, align-items, align-self.
 Not supported: flex-wrap, order, baseline alignment. An item with auto
 width in a row is as wide as its content (text and explicit widths).
-Text placed directly inside a flex container (not in an item) is ignored.
+Text placed directly inside a flex container becomes an anonymous item.
 """
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING, Callable
 
 from .boxmodel import Metrics, font_size, measure
 from .dom import Element
-from .intrinsic import intrinsic_width
+from .intrinsic import flex_items, intrinsic_width
 from .units import to_px
 
 if TYPE_CHECKING:
@@ -29,11 +29,17 @@ def _num(value: str | None, default: float) -> float:
 
 
 def _probe(layout_element, el, cw, ch, ctx, fw=None, fh=None) -> Box:
-    """Lay out once just to measure; discard any positioned leftovers."""
-    n_pending, n_fixed = len(ctx.pending), len(ctx.fixed)
-    box = layout_element(el, 0, 0, cw, ch, ctx, fw, fh)
-    del ctx.pending[n_pending:]
-    del ctx.fixed[n_fixed:]
+    """Lay out once just to measure; discard any positioned leftovers.
+
+    Nested flex containers probe the same item with the same sizes many
+    times, so results are cached for the rest of the layout pass."""
+    key = (el, cw, ch, fw, fh)
+    box = ctx.probes.get(key)
+    if box is None:
+        n_pending, n_fixed = len(ctx.pending), len(ctx.fixed)
+        box = ctx.probes[key] = layout_element(el, 0, 0, cw, ch, ctx, fw, fh)
+        del ctx.pending[n_pending:]
+        del ctx.fixed[n_fixed:]
     return box
 
 
@@ -92,14 +98,17 @@ def _align(item: Element, container: Element) -> str:
 
 def layout_flex(
     el: Element, box: Box, cx: float, cy: float, cw: float, ch: float | None,
-    ctx: LayoutContext, layout_element: Callable,
+    ctx: LayoutContext, layout_element: Callable, min_h: float = 0.0,
 ) -> float:
-    """Lay out el's children as flex items; returns the used content height."""
+    """Lay out el's children as flex items; returns the used content height.
+
+    `min_h` is the container's min-height: with an auto height, items are
+    aligned/justified within at least that much room."""
     s = el.style
     direction = s.get("flex-direction", "row")
     row = direction.startswith("row")
     items = []
-    for child in el.element_children:
+    for child in flex_items(el):
         pos = child.style.get("position")
         if pos in ("absolute", "fixed"):
             (ctx.pending if pos == "absolute" else ctx.fixed).append((child, box))
@@ -136,13 +145,16 @@ def layout_flex(
     probes = [_probe(layout_element, i, cw, ch, ctx, fw, fh) for i, (fw, fh) in zip(items, forces)]
     outer_cross = [b.outer_h if row else b.outer_w for b in probes]
     line = cross_avail if cross_avail is not None else max(outer_cross)
+    if row and cross_avail is None:
+        line = max(line, min_h)
     if row and cross_avail is None:  # auto-height row: stretch to tallest item
         for k, (m, a) in enumerate(zip(metrics, aligns)):
             if a == "stretch" and m.height is None:
                 forces[k][1] = max(0.0, line - m.margin.v)
                 outer_cross[k] = line
 
-    rem = main_avail - sum(sizes) - sum(main_margins) - gaps if main_avail is not None else 0.0
+    room = main_avail if main_avail is not None else (0.0 if row else min_h)
+    rem = room - sum(sizes) - sum(main_margins) - gaps
     offset, spacing = _justify(s.get("justify-content", "flex-start"), rem, len(items), gap)
     pos = offset
     for item, (fw, fh), size, mm, oc, a in zip(items, forces, sizes, main_margins, outer_cross, aligns):

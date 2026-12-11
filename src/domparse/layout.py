@@ -60,6 +60,8 @@ class LayoutContext:
         self.measurer = measurer
         self.pending: list[tuple[Element, Box]] = []  # absolute, awaiting a containing block
         self.fixed: list[tuple[Element, Box]] = []
+        # measuring layouts done by flex, reused within this layout pass
+        self.probes: dict[tuple, Box] = {}
 
 
 def defer_if_out_of_flow(el: Element, parent: Box, ctx: LayoutContext) -> bool:
@@ -133,7 +135,8 @@ def layout_element(
     inner_h = max(0.0, force_h - extra_h) if force_h is not None else m.height
 
     if el.style.get("display") in ("flex", "inline-flex"):
-        used_h = flex.layout_flex(el, box, cx, cy, content_w, inner_h, ctx, layout_element)
+        used_h = flex.layout_flex(el, box, cx, cy, content_w, inner_h, ctx, layout_element,
+                                  m.min_h or 0.0)
     else:
         used_h = _layout_flow(el, box, cx, cy, content_w, inner_h, ctx)
 

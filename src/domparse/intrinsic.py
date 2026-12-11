@@ -4,12 +4,41 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from .boxmodel import clamp, font_size, measure
-from .dom import Element
+from .cascade import INHERITED
+from .dom import Element, Text
 from .inline import max_content_width, split_children
 from .units import to_px
 
 if TYPE_CHECKING:
     from .layout import LayoutContext
+
+
+def _anonymous(container: Element, run: list[Text]) -> Element:
+    """A block wrapping text that sits directly in a flex container, like browsers
+    make. It is not in the DOM, but its parent is the container (for clicks)."""
+    anon = Element("::text")
+    anon.parent = container
+    anon.children = list(run)  # the Text nodes keep their real parent
+    anon.style = {k: v for k, v in container.style.items()
+                  if k in INHERITED or k.startswith("--")}
+    anon.style.update(display="block", position="static")
+    return anon
+
+
+def flex_items(el: Element) -> list[Element]:
+    """el's flex items: its child elements, plus each run of non-blank text."""
+    items: list[Element] = []
+    run: list[Text] = []
+    for child in [*el.children, None]:
+        if isinstance(child, Text):
+            run.append(child)
+            continue
+        if any(t.data.strip() for t in run):
+            items.append(_anonymous(el, run))
+        run = []
+        if isinstance(child, Element):
+            items.append(child)
+    return items
 
 
 def in_flow(el: Element) -> bool:
@@ -30,11 +59,11 @@ def intrinsic_width(el: Element, ctx: LayoutContext, cw: float) -> float:
     s = el.style
     is_flex = s.get("display") in ("flex", "inline-flex")
     if is_flex and s.get("flex-direction", "row").startswith("row"):
-        widths = [_outer(k, ctx, cw) for k in el.element_children if in_flow(k)]
+        widths = [_outer(k, ctx, cw) for k in flex_items(el) if in_flow(k)]
         gap = to_px(s.get("column-gap", "0"), cw, font_size(s), ctx.vp) or 0.0
         inner = sum(widths) + gap * max(0, len(widths) - 1)
     elif is_flex:
-        inner = max((_outer(k, ctx, cw) for k in el.element_children if in_flow(k)), default=0.0)
+        inner = max((_outer(k, ctx, cw) for k in flex_items(el) if in_flow(k)), default=0.0)
     else:
         widths = []
         for item in split_children(el):
