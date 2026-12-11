@@ -9,9 +9,9 @@ URLs and missing files are skipped with a warning.
 from __future__ import annotations
 
 import re
-import warnings
 from pathlib import Path
 
+from .diagnostics import warn
 from .dom import Document
 
 _IMPORT = re.compile(
@@ -27,7 +27,7 @@ class StylesheetLoader:
     def _resolve(self, href: str, base_dir: Path) -> Path | None:
         href = href.split("#")[0].split("?")[0]
         if not href or _REMOTE.match(href) or href.startswith("data:"):
-            warnings.warn(f"domparse: only local stylesheets are loaded, skipping {href!r}")
+            warn(f"only local stylesheets are loaded, skipping {href!r}")
             return None
         return (base_dir / href.removeprefix("file://")).resolve()
 
@@ -41,12 +41,13 @@ class StylesheetLoader:
         return _IMPORT.sub(replace, css)
 
     def load_path(self, path: Path, seen: frozenset[Path] = frozenset()) -> str:
-        if path in seen:  # import cycle
+        if path in seen:
+            warn(f"stylesheet {path} @imports itself (directly or through another file), skipped")
             return ""
         try:
             css = path.read_text(encoding="utf-8")
         except OSError as exc:
-            warnings.warn(f"domparse: cannot read stylesheet {path}: {exc}")
+            warn(f"cannot read stylesheet {path}: {exc}")
             return ""
         return self.inline_imports(css, path.parent, seen | {path})
 

@@ -74,6 +74,11 @@ def _expand(name: str, value: str) -> list[tuple[str, str]]:
     if name == "background":
         color = next((t for t in vals if parse_color(t, (0, 0, 0, 255))), "transparent")
         return [("background-color", color)]
+    if name == "place-items":
+        align = vals[0] if vals else "normal"
+        return [("align-items", align), ("justify-items", vals[1] if len(vals) > 1 else align)]
+    if name == "border-radius" and vals and len(set(vals)) == 1:
+        return [(name, vals[0])]  # "8px 8px" -> "8px"; per-corner radii are rejected
     if name == "gap":
         row = vals[0] if vals else "0"
         return [("row-gap", row), ("column-gap", vals[1] if len(vals) > 1 else row)]

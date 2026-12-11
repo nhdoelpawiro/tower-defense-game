@@ -31,7 +31,7 @@ def test_selectors():
     assert [e.tag for e in doc.query_all("#a > .y + b ~ i")] == ["i"]
     assert [e.tag for e in doc.query_all("div :first-child, [data-k|=v]")] == ["span", "i"]
     try:
-        doc.query_all("div:hover")
+        doc.query_all("div:focus")
         raise AssertionError("unsupported pseudo-class should raise")
     except ValueError:
         pass

@@ -3,7 +3,8 @@
 Text and `display: inline` elements (span, b, a, ...) flow together and
 wrap at spaces. `<br>` breaks lines. white-space: normal, nowrap,
 pre-line and pre are supported (pre-wrap acts like pre). text-align:
-left, center, right. Inline elements' padding/border/margin are ignored.
+left, center, right. text-transform and letter-spacing are applied.
+Inline elements' padding/border/margin are ignored.
 """
 from __future__ import annotations
 
@@ -12,12 +13,24 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Callable
 
 from .dom import Element, Node, Text
-from .text import TextFragment, font_from_style, line_height
+from .text import TextFragment, font_from_style, letter_spacing, line_height
 
 if TYPE_CHECKING:
     from .layout import LayoutContext
 
 _WS = re.compile(r"(\s+)")
+_WORD_START = re.compile(r"(^|\s)(\w)")
+
+
+def _transform(data: str, el: Element) -> str:
+    mode = el.style.get("text-transform", "none")
+    if mode == "uppercase":
+        return data.upper()
+    if mode == "lowercase":
+        return data.lower()
+    if mode == "capitalize":
+        return _WORD_START.sub(lambda m: m.group(1) + m.group(2).upper(), data)
+    return data
 
 
 def is_inline_level(node: Node) -> bool:
@@ -63,6 +76,7 @@ class _Piece:
 
 
 def _text_atoms(data: str, el: Element, out: list[_Atom]) -> None:
+    data = _transform(data, el)
     ws = el.style.get("white-space", "normal")
     if ws in ("pre", "pre-wrap"):
         for i, line in enumerate(data.split("\n")):
@@ -137,7 +151,7 @@ def _merge(line: list[_Piece]) -> list[_Piece]:
 
 
 class _Fonts:
-    """Per-element font, line height and glyph height, cached."""
+    """Per-element font, line height, glyph height and letter spacing, cached."""
 
     def __init__(self, ctx: LayoutContext) -> None:
         self.m = ctx.measurer
@@ -147,11 +161,13 @@ class _Fonts:
         key = id(el)
         if key not in self.cache:
             font = font_from_style(el.style)
-            self.cache[key] = (font, line_height(el.style, font, self.m), self.m.font_height(font))
+            self.cache[key] = (font, line_height(el.style, font, self.m),
+                               self.m.font_height(font), letter_spacing(el.style, font))
         return self.cache[key]
 
     def width(self, atom: _Atom) -> float:
-        return self.m.text_width(atom.text, self(atom.el)[0])
+        font, _, _, spacing = self(atom.el)
+        return self.m.text_width(atom.text, font) + spacing * len(atom.text)
 
 
 def _lines_for(nodes, container, cw, ctx):
@@ -180,8 +196,9 @@ def layout_inline(
         slack = max(0.0, cw - sum(p.w for p in pieces))
         x = cx + {"center": slack / 2, "right": slack, "end": slack}.get(align, 0.0)
         for p in pieces:
-            font, _, glyph_h = fonts(p.el)
-            frags.append(TextFragment(x, y + (lh - glyph_h) / 2, p.w, glyph_h, p.text, font, p.el))
+            font, _, glyph_h, spacing = fonts(p.el)
+            frags.append(TextFragment(x, y + (lh - glyph_h) / 2, p.w, glyph_h, p.text, font,
+                                      p.el, spacing))
             x += p.w
         y += lh
     return frags, y - cy

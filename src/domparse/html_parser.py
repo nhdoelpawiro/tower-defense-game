@@ -4,6 +4,7 @@ from __future__ import annotations
 from html.parser import HTMLParser
 
 from .dom import Document, Element, Node, Text
+from .validate_html import check_end_tag, check_start_tag, check_unclosed_at_end
 
 VOID = frozenset(
     "area base br col embed hr img input link meta param source track wbr".split()
@@ -26,15 +27,22 @@ AUTO_CLOSE: dict[str, frozenset[str]] = {
 
 
 class _TreeBuilder(HTMLParser):
-    def __init__(self) -> None:
+    def __init__(self, check: bool = True) -> None:
         super().__init__(convert_charrefs=True)
+        self.check = check
         self.doc = Document()
         self.stack: list[Element] = [self.doc]
+
+    def _in_svg(self) -> bool:
+        return any(el.tag == "svg" for el in self.stack)
 
     def _make(self, tag: str, attrs: list[tuple[str, str | None]]) -> Element:
         while len(self.stack) > 1 and tag in AUTO_CLOSE.get(self.stack[-1].tag, ()):
             self.stack.pop()
         el = Element(tag, {k: ("" if v is None else v) for k, v in attrs})
+        el.line = self.getpos()[0]
+        if self.check and not self._in_svg():  # svg's own tags are reported as one <svg>
+            check_start_tag(el.tag, el.attrs, el.line)
         self.stack[-1].append(el)
         return el
 
@@ -49,9 +57,13 @@ class _TreeBuilder(HTMLParser):
     def handle_endtag(self, tag):
         for i in range(len(self.stack) - 1, 0, -1):
             if self.stack[i].tag == tag:
+                if self.check:
+                    check_end_tag(tag, [(e.tag, e.line) for e in self.stack[i:]], self.getpos()[0])
                 del self.stack[i:]
                 return
         # stray end tag: ignored, like browsers do
+        if self.check and tag not in VOID:
+            check_end_tag(tag, [], self.getpos()[0])
 
     def handle_data(self, data):
         parent = self.stack[-1]
@@ -89,9 +101,12 @@ def _normalize(doc: Document) -> None:
         _move_children(moved, body)
 
 
-def parse_html(source: str) -> Document:
-    builder = _TreeBuilder()
+def parse_html(source: str, check: bool = True) -> Document:
+    """Build the DOM. With `check`, problems are reported as DomParseWarnings."""
+    builder = _TreeBuilder(check)
     builder.feed(source)
     builder.close()
+    if check:
+        check_unclosed_at_end([(e.tag, e.line) for e in builder.stack[1:]])
     _normalize(builder.doc)
     return builder.doc
