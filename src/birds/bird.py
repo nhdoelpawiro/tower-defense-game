@@ -3,11 +3,11 @@ import renderer
 class Bird:
     SIZE = 32
 
-    def __init__(self, color, origin):
-        self.color = color
+    def __init__(self, texture, origin):
+        self.texture = texture
         self.size = (Bird.SIZE, Bird.SIZE)
         self.origin = origin
-        print(self.origin)
 
     def draw(self, _renderer: renderer.Renderer):
-        _renderer.drawSquare(self.origin, self.size, self.color[0], self.color[1], self.color[2])
+        # _renderer.drawSquare(self.origin, self.size, self.color[0], self.color[1], self.color[2])
+        _renderer.drawTexture(self.origin, self.size, self.texture)

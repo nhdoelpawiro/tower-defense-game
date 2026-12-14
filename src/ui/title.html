@@ -522,20 +522,20 @@
                 <h1 class="game-title">klaar om <span>Te NEUKEN!</span></h1>
                 <p class="menu-caption">De moddermonsters komen! Zet torens neer, gooi veren en kijk heel zelfverzekerd. Dat helpt soms.</p>
                 <div class="menu-options">
-                    <button class="menu-button primary" type="button" onclick="openPanel" data-panel="play">
+                    <button id="play-button" class="menu-button primary" type="button" onclick="openPanel" data-panel="play">
                         <span class="menu-icon" aria-hidden="true">▶</span>
                         <span>Start spel</span>
                         <span class="menu-shortcut">ENTER</span>
                     </button>
-                    <button class="menu-button" type="button" onclick="openPanel" data-panel="towers">
+                    <button id="towers-button" class="menu-button" type="button" onclick="openPanel" data-panel="towers">
                         <span class="menu-icon" aria-hidden="true">⬡</span>
                         <span>Torenboek</span>
                     </button>
-                    <button class="menu-button" type="button" onclick="openPanel" data-panel="settings">
+                    <button id="settings-button" class="menu-button" type="button" onclick="openPanel" data-panel="settings">
                         <span class="menu-icon" aria-hidden="true">⚙</span>
                         <span>Instellingen</span>
                     </button>
-                    <button class="menu-button" type="button" onclick="openPanel" data-panel="credits">
+                    <button id="credits-button" class="menu-button" type="button" onclick="openPanel" data-panel="credits">
                         <span class="menu-icon" aria-hidden="true">✦</span>
                         <span>Credits</span>
                     </button>
@@ -559,19 +559,19 @@
                     <p class="dialog-kicker">Tower Defense</p>
                     <h2 id="dialog-title">Kies je missie</h2>
                 </div>
-                <button class="close-button" type="button" onclick="closeDialog" aria-label="Sluiten">×</button>
+                <button id="close-button" class="close-button" type="button" onclick="closeDialog" aria-label="Sluiten">×</button>
             </div>
 
             <section class="dialog-panel" data-content="play">
-                <button class="mission-choice" type="button" onclick="chooseMission" aria-pressed="true" data-mission="Moppermoeras">
+                <button id="mission-moppermoeras" class="mission-choice" type="button" onclick="chooseMission" aria-pressed="true" data-mission="Moppermoeras">
                     <span><strong>01 · Moppermoeras</strong><small>Bescherm de lunch. Vooral tegen je eigen vogel.</small></span>
                     <span class="choice-tag">Beschikbaar</span>
                 </button>
-                <button class="mission-choice" type="button" onclick="chooseMission" aria-pressed="false" data-mission="Modderbrug">
+                <button id="mission-modderbrug" class="mission-choice" type="button" onclick="chooseMission" aria-pressed="false" data-mission="Modderbrug">
                     <span><strong>02 · Modderbrug</strong><small>De brug is van modder. Dat lijkt ons onveilig.</small></span>
                     <span class="choice-tag">Vergrendeld</span>
                 </button>
-                <button class="dialog-action" type="button" onclick="selectMission">Selecteer missie</button>
+                <button id="select-mission-button" class="dialog-action" type="button" onclick="selectMission">Selecteer missie</button>
             </section>
 
             <section class="dialog-panel" data-content="towers" hidden>
@@ -585,20 +585,20 @@
             <section class="dialog-panel" data-content="settings" hidden>
                 <div class="setting-row">Muziekvolume
                     <span class="stepper">
-                        <button class="step-button" type="button" onclick="changeSetting" data-setting="music" data-step="-10">−</button>
+                        <button id="music-down" class="step-button" type="button" onclick="changeSetting" data-setting="music" data-step="-10">−</button>
                         <span class="setting-value" data-value-for="music">65</span>
-                        <button class="step-button" type="button" onclick="changeSetting" data-setting="music" data-step="10">+</button>
+                        <button id="music-up" class="step-button" type="button" onclick="changeSetting" data-setting="music" data-step="10">+</button>
                     </span>
                 </div>
                 <div class="setting-row">Geluidseffecten
                     <span class="stepper">
-                        <button class="step-button" type="button" onclick="changeSetting" data-setting="effects" data-step="-10">−</button>
+                        <button id="effects-down" class="step-button" type="button" onclick="changeSetting" data-setting="effects" data-step="-10">−</button>
                         <span class="setting-value" data-value-for="effects">80</span>
-                        <button class="step-button" type="button" onclick="changeSetting" data-setting="effects" data-step="10">+</button>
+                        <button id="effects-up" class="step-button" type="button" onclick="changeSetting" data-setting="effects" data-step="10">+</button>
                     </span>
                 </div>
                 <div class="setting-row">Volledig scherm
-                    <button class="toggle-button" type="button" onclick="toggleFullscreen" aria-pressed="false">Uit</button>
+                    <button id="fullscreen-button" class="toggle-button" type="button" onclick="toggleFullscreen" aria-pressed="false">Uit</button>
                 </div>
             </section>
 

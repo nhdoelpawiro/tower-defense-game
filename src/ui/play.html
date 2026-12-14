@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="utf-8">
+    <title>Tower Defense - Spelen</title>
+    <style>
+        :root {
+            --side-width: 20%;
+            --bottom-height: 28%;
+            --panel: #192947;
+            --line: #2c4470;
+            --text: #fff8ec;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            background: #000000;
+            color: var(--text);
+            font-family: Inter, Arial, sans-serif;
+        }
+
+        .play {
+            display: flex;
+            flex-direction: row;
+            width: 100vw;
+            height: 100vh;
+        }
+
+        /* left part: the field on top, the bottom screen under it */
+        .main {
+            display: flex;
+            flex-direction: column;
+            flex-grow: 1;
+            height: 100%;
+        }
+
+        .field {
+            flex-grow: 1;
+            background: #000000;
+        }
+
+        .bottom-screen {
+            height: var(--bottom-height);
+            background: var(--panel);
+            border-top: 2px solid var(--line);
+            box-sizing: border-box;
+            padding: 16px;
+        }
+
+        .side-screen {
+            width: var(--side-width);
+            height: 100%;
+            background: var(--panel);
+            border-left: 2px solid var(--line);
+            box-sizing: border-box;
+            padding: 16px;
+        }
+    </style>
+</head>
+<body>
+    <div class="play">
+        <div class="main">
+            <div id="field" class="field"></div>
+            <div id="bottom-screen" class="bottom-screen"></div>
+        </div>
+        <div id="side-screen" class="side-screen"></div>
+    </div>
+</body>
+</html>

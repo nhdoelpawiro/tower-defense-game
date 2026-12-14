@@ -2,10 +2,11 @@ import random
 import renderer
 import pygame
 import birds.bird
-import birds.green
 import birds.red
 from settings import *
 from domparse.page import Page
+
+currentGameState = GAME_STATE_TITLE_SCREEN
 
 def randomCells(count, width, height, cellSize):
     cols = width // cellSize
@@ -14,11 +15,15 @@ def randomCells(count, width, height, cellSize):
     return [((cell % cols) * cellSize, (cell // cols) * cellSize) for cell in cells]
 
 def notImplemented(element):
-    print("clicked", element.tag, element.attrs)
+    print(f"clicked `{element.tag}`, `{element.attrs}`, {element.id}")
+
+def playButtonPress(element):
+    global currentGameState
+    currentGameState = GAME_STATE_PLAY_SCREEN
 
 # onclick="name" in the HTML calls UI_HANDLERS["name"](clickedElement)
 UI_HANDLERS = {
-    "openPanel": notImplemented,
+    "openPanel": playButtonPress,
     "closeDialog": notImplemented,
     "chooseMission": notImplemented,
     "selectMission": notImplemented,
@@ -27,13 +32,14 @@ UI_HANDLERS = {
 }
 
 def main():
-    currentGameState = GAME_STATE_TITLE_SCREEN
+    global currentGameState
     previousGameState = GAME_STATE_SIZE
     render = renderer.Renderer(1280, 720)
     screen = None  # the active UI page; it handles its own clicks
     positions = randomCells(20, render.width, render.height, birds.bird.Bird.SIZE)
-    # birdies = [random.choice((birds.green.GreenBird, birds.red.RedBird))(pos) for pos in positions]
+    # birdies = [random.choice((birds.red.RedBird, birds.red.RedBird))(pos) for pos in positions]
     birdies = []
+    piggies = []
     clock = pygame.time.Clock()
     running = True
     while running:
@@ -46,12 +52,16 @@ def main():
             # a plain `case GAME_STATE_TITLE_SCREEN:` would match every state
             if currentGameState == GAME_STATE_TITLE_SCREEN:
                 screen = Page("./src/ui/title.html", (render.width, render.height), UI_HANDLERS)
+            elif currentGameState == GAME_STATE_PLAY_SCREEN:
+                screen = Page("./src/ui/play.html", (render.width, render.height))
+            else:
+                raise RuntimeError("Fuck you, do your job")
             previousGameState = currentGameState
         render.fillBackground(255, 0, 255)
-        for birdie in birdies:
-            birdie.draw(render)
         if screen is not None:
             screen.draw(render.window)
+        for birdie in birdies:
+            birdie.draw(render)
         render.flip()
         clock.tick(60)
     pygame.quit()
