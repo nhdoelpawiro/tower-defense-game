@@ -20,6 +20,7 @@ import pygame
 from . import draw_list, layout, parse_file
 from .cascade import restyle
 from .dom import Element
+from .diagnostics import DomParseError
 from .events import check_handlers, cursor_at, dispatch_click, update_hover
 from .pygame_backend import PygameFonts, draw
 from .pygame_images import PygameImages
@@ -58,6 +59,19 @@ class Page:
     def query_all(self, selector: str) -> list[Element]:
         return self.doc.query_all(selector)
 
+    def rect(self, element_id: str) -> pygame.Rect:
+        """Position and size on screen of the element with this id, e.g.
+        page.rect("field") -> Rect(0, 0, 1024, 512). Use .size, .width, .x etc.
+        Raises DomParseError if no element has that id or it isn't displayed."""
+        el = self.doc.query(f"#{element_id}")
+        if el is None:
+            raise DomParseError(f'no element with id="{element_id}"')
+        box = self._boxes.get(el)
+        if box is None:
+            raise DomParseError(f'element id="{element_id}" is not displayed (display: none?)')
+        left, top = round(box.x), round(box.y)
+        return pygame.Rect(left, top, round(box.x + box.w) - left, round(box.y + box.h) - top)
+
     def refresh(self) -> None:
         """Re-apply the CSS and re-lay out after the DOM changed."""
         restyle(self.doc)
@@ -66,6 +80,12 @@ class Page:
     def _layout(self) -> None:
         self.root = layout(self.doc, *self.size, measurer=self.fonts)
         self.items = draw_list(self.root)
+        self._boxes = {}  # element -> its layout box, for rect()
+        stack = [self.root]
+        while stack:
+            box = stack.pop()
+            self._boxes.setdefault(box.element, box)
+            stack.extend(box.children)
         self._surface = None  # the cached rendering is out of date
 
     def _set_cursor(self, x: float, y: float) -> None:

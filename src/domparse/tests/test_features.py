@@ -168,3 +168,13 @@ def test_new_features_are_silent():
             " width: min(50%, 10px); border-radius: 4px; text-transform: uppercase;"
             " letter-spacing: .1em; cursor: pointer } .a:hover { color: blue }"
             " img { object-fit: cover }")
+
+
+def test_round_snaps_to_step():
+    from domparse import calc
+    sizes = {"80%": 819.2, "32px": 32.0}
+    assert calc.evaluate("round(down, 80%, 32px)", sizes.get) == 800.0
+    assert calc.evaluate("round(up, 80%, 32px)", sizes.get) == 832.0
+    assert calc.evaluate("round(80%, 32px)", sizes.get) == 832.0  # nearest
+    assert calc.evaluate("round(sideways, 80%, 32px)", sizes.get) is None
+    assert calc.is_valid("calc(100% - round(down, 100% - 28%, 32px))")

@@ -1,21 +1,32 @@
-"""Evaluate CSS math functions: calc(), min(), max() and clamp().
+"""Evaluate CSS math functions: calc(), min(), max(), clamp() and round().
 
     evaluate("min(100% - 72px, 1440px)", resolve)  ->  float | None
 
 `resolve(token)` turns one length token such as "72px", "6vw" or "50%" into
 pixels (or None if it can't, e.g. a % with no reference size). Plain numbers
 are kept as numbers so `calc(2 * 8px)` and `calc(100% / 3)` work.
+
+round(<strategy>, value, step) snaps to a multiple of step; the strategy is
+nearest (the default), up, down or to-zero: round(down, 80%, 32px).
 """
 from __future__ import annotations
 
 import re
+import math
 from typing import Callable
 
 _TOKEN = re.compile(
-    r"\s*(?:(?P<num>(?:\d+\.?\d*|\.\d+)(?:[a-z%]+)?)|(?P<func>calc|min|max|clamp)\(|(?P<op>[-+*/(),]))",
+    r"\s*(?:(?P<num>(?:\d+\.?\d*|\.\d+)(?:[a-z%]+)?)|(?P<func>calc|min|max|clamp|round)\("
+    r"|(?P<ident>nearest|up|down|to-zero)\b|(?P<op>[-+*/(),]))",
     re.I,
 )
-FUNCTIONS = ("calc", "min", "max", "clamp")
+FUNCTIONS = ("calc", "min", "max", "clamp", "round")
+_ROUNDING = {
+    "nearest": lambda q: math.floor(q + 0.5),
+    "up": math.ceil,
+    "down": math.floor,
+    "to-zero": math.trunc,
+}
 
 
 class _Unresolvable(Exception):
@@ -75,12 +86,17 @@ class _Parser:
             self.take(")")
             return inner
         if kind == "func":
+            strategy = "nearest"
+            nxt = self.peek()
+            if value == "round" and nxt is not None and nxt[0] == "ident":
+                strategy = self.take()[1]
+                self.take(",")
             args = [self.expr()]
             while self.peek() and self.peek()[1] == ",":
                 self.take()
                 args.append(self.expr())
             self.take(")")
-            return _apply(value, args)
+            return _apply(value, args, strategy)
         if kind == "num":
             if re.fullmatch(r"[\d.]+", value):
                 return float(value)  # unitless number
@@ -91,7 +107,7 @@ class _Parser:
         raise SyntaxError(f"unexpected {value!r}")
 
 
-def _apply(func: str, args: list[float]) -> float:
+def _apply(func: str, args: list[float], strategy: str = "nearest") -> float:
     if func == "calc" and len(args) == 1:
         return args[0]
     if func == "min":
@@ -100,6 +116,9 @@ def _apply(func: str, args: list[float]) -> float:
         return max(args)
     if func == "clamp" and len(args) == 3:
         return max(args[0], min(args[1], args[2]))
+    if func == "round" and len(args) == 2:
+        value, step = args
+        return value if step == 0 else _ROUNDING[strategy](value / step) * step
     raise SyntaxError(f"wrong number of arguments for {func}()")
 
 

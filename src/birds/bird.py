@@ -1,7 +1,8 @@
 import renderer
+import settings
 
 class Bird:
-    SIZE = 32
+    SIZE = settings.TILE_SIZE
 
     def __init__(self, texture, origin):
         self.texture = texture

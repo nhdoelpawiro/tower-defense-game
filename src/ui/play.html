@@ -5,8 +5,11 @@
     <title>Tower Defense - Spelen</title>
     <style>
         :root {
+            /* roughly; the side and bottom screens grow a little so the
+               black field is a whole number of 32px tiles wide and high */
             --side-width: 20%;
             --bottom-height: 28%;
+            --tile: 32px;
             --panel: #192947;
             --line: #2c4470;
             --text: #fff8ec;
@@ -43,7 +46,7 @@
         }
 
         .bottom-screen {
-            height: var(--bottom-height);
+            height: calc(100% - round(down, 100% - var(--bottom-height), var(--tile)));
             background: var(--panel);
             border-top: 2px solid var(--line);
             box-sizing: border-box;
@@ -51,7 +54,7 @@
         }
 
         .side-screen {
-            width: var(--side-width);
+            width: calc(100% - round(down, 100% - var(--side-width), var(--tile)));
             height: 100%;
             background: var(--panel);
             border-left: 2px solid var(--line);
