@@ -3,13 +3,16 @@ import renderer
 import pygame
 import birds.bird
 import birds.red
+import birds.blue
+import birds.white
+import birds.bomb
 from settings import *
 from domparse.page import Page
 import os
 from map_file import saveMap, loadMap, MAP_PATH
 from palette import buildPicker, pickOf, showPicked
 from editor import Editor
-from bird_bar import buildBirdBar, updateBirdBar
+from bird_bar import buildBirdBar
 from bird_drag import BirdDragger
 
 currentGameState = GAME_STATE_TITLE_SCREEN
@@ -19,6 +22,7 @@ fieldRect = None
 birdies = None
 editor = None  # the play field's tiles and placed birds, and the edit tools (editor.py)
 dragger = None  # drag and drop of birds (bird_drag.py)
+coins = STARTING_COINS  # shown next to the coin in the side panel when edit mode is off
 
 def randomCells(count, width, height, cellSize):
     cols = width // cellSize
@@ -57,6 +61,23 @@ def setEraser(on):
 def setEditMode(on):
     editor.enabled = on
     screen.query("#edit-button").attrs["aria-pressed"] = "true" if on else "false"
+    # the side panel shows the edit tools in edit mode, and the coins otherwise
+    setHidden("#edit-tools", not on)
+    setHidden("#coins", on)
+
+def setHidden(selector, hidden):
+    element = screen.query(selector)
+    if hidden:
+        element.attrs["hidden"] = ""
+    else:
+        element.attrs.pop("hidden", None)
+
+def setCoins(amount):
+    """Change the coins and show the new number in the side panel."""
+    global coins
+    coins = amount
+    screen.query("#coin-count").set_text(str(coins))
+    screen.refresh()  # handlers refresh the page by themselves; other code must
 
 def setPicked(picked):
     editor.picked = picked
@@ -109,7 +130,8 @@ def setupPlayScreenArea():
     screenTiles = (screenFieldSize.width // TILE_SIZE, screenFieldSize.height // TILE_SIZE)
     # the saved map from maps/map.json, or all grass if there is none yet
     tiles = loadMap(screenTiles[0], screenTiles[1], len(TILE_TEXTURES))
-    editor = Editor(tiles, fieldRect, len(TILE_TEXTURES), BIRD_TYPES)
+    editor = Editor(tiles, fieldRect, len(TILE_TEXTURES), BIRD_TYPES,
+                    getCoins=lambda: coins, spendCoins=lambda cost: setCoins(coins - cost))
     birdies = editor.birds  # birds placed in the editor are drawn with the others
     buildPicker(screen, [
         ("tile", "Tegels", TILE_TEXTURES),
@@ -117,6 +139,7 @@ def setupPlayScreenArea():
     ], "./src/ui")
     buildBirdBar(screen, BIRD_TYPES, "./src/ui")
     dragger = BirdDragger(editor, screen, BIRD_TYPES)
+    setCoins(coins)
 
 # a tile's index picks its texture from this list
 TILE_TEXTURES = [
@@ -127,9 +150,12 @@ TILE_TEXTURES = [
     "./assets/tegel_4.png",
 ]
 
-# birds you can place in edit mode; each class needs a TEXTURE for the picker
+# birds you can place; each class needs a TEXTURE (its picture) and a COST in coins
 BIRD_TYPES = [
     birds.red.RedBird,
+    birds.blue.BlueBird,
+    birds.white.WhiteBird,
+    birds.bomb.BombBird,  # the black one: only on tiles, not grass
 ]
 
 def renderTile(x, y, tileIdx):
@@ -178,8 +204,6 @@ def main():
             else:
                 raise RuntimeError("Fuck you, do your job")
             previousGameState = currentGameState
-        if currentGameState == GAME_STATE_PLAY_SCREEN:
-            updateBirdBar(screen, BIRD_TYPES, editor.birds)  # the counts in the bottom screen
         render.fillBackground(255, 0, 255)
         if screen is not None:
             screen.draw(render.window)

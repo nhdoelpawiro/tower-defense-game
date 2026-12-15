@@ -106,7 +106,7 @@
             visibility: visible;
         }
 
-        .edit-toggle + .edit-toggle, .side-button {
+        .side-button {
             margin-top: 10px;
         }
 
@@ -160,10 +160,30 @@
             gap: 6px;
         }
 
-        .bird-count {
-            margin: 0;
+        .bird-cost {
+            display: flex;
+            align-items: center;
+            gap: 6px;
             font-size: 24px;
             font-weight: 800;
+        }
+
+        #edit-tools {
+            margin-top: 10px;
+        }
+
+        .coins {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 20px;
+            font-size: 26px;
+            font-weight: 800;
+        }
+
+        /* last, so it beats display: flex above (main.py hides panels with it) */
+        [hidden] {
+            display: none;
         }
     </style>
 </head>
@@ -172,7 +192,7 @@
         <div class="main">
             <div id="field" class="field"></div>
             <div id="bottom-screen" class="bottom-screen">
-                <!-- filled by bird_bar.py: each bird type with a number below it -->
+                <!-- filled by bird_bar.py: each bird type with its cost below it -->
                 <div id="bird-bar"></div>
             </div>
         </div>
@@ -181,14 +201,22 @@
                 <span class="radio"><span class="radio-dot"></span></span>
                 Bewerken
             </button>
-            <button id="eraser-button" class="edit-toggle" type="button" onclick="toggleEraser" aria-pressed="false">
-                <span class="radio"><span class="radio-dot"></span></span>
-                Gum
-            </button>
-            <button id="save-button" class="side-button" type="button" onclick="saveMap">Opslaan</button>
-            <button id="load-button" class="side-button" type="button" onclick="loadMap">Laden</button>
-            <!-- filled by palette.py: a "Tegels" and a "Vogels" section -->
-            <div id="picker"></div>
+            <!-- shown when edit mode is off (main.py's setEditMode) -->
+            <div id="coins" class="coins">
+                <img src="../../assets/coin.png" width="32" height="32">
+                <span id="coin-count">0</span>
+            </div>
+            <!-- shown when edit mode is on -->
+            <div id="edit-tools" hidden>
+                <button id="eraser-button" class="edit-toggle" type="button" onclick="toggleEraser" aria-pressed="false">
+                    <span class="radio"><span class="radio-dot"></span></span>
+                    Gum
+                </button>
+                <button id="save-button" class="side-button" type="button" onclick="saveMap">Opslaan</button>
+                <button id="load-button" class="side-button" type="button" onclick="loadMap">Laden</button>
+                <!-- filled by palette.py: a "Tegels" and a "Vogels" section -->
+                <div id="picker"></div>
+            </div>
         </div>
     </div>
 </body>

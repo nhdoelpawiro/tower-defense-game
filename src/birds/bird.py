@@ -3,6 +3,7 @@ import settings
 
 class Bird:
     SIZE = settings.TILE_SIZE
+    PLACE_ON = "grass"  # where it may be placed: "grass" (tile 0) or "tiles" (any other)
 
     def __init__(self, texture, origin):
         self.texture = texture

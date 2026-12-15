@@ -5,7 +5,7 @@ places depends on the tool:
 
 - eraser on: removes birds if you press on a bird, or else makes tiles grass
 - a tile picked ("tile", i): paints tile texture i
-- a bird picked ("bird", i): puts a birdTypes[i] in the cell (see canPlaceBird)
+- a bird picked ("bird", i): puts a birdTypes[i] in the cell (see placeBird)
 - nothing picked: gives the tile its next texture
 
 Hold the button and drag to do the same to every cell the mouse passes.
@@ -14,12 +14,14 @@ from settings import TILE_SIZE
 
 
 class Editor:
-    def __init__(self, tiles, fieldRect, tileCount, birdTypes):
+    def __init__(self, tiles, fieldRect, tileCount, birdTypes, getCoins, spendCoins):
         self.tiles = tiles  # rows of (x, y, tileIdx), as map_file.loadMap makes them
         self.birds = []
         self.fieldRect = fieldRect
         self.tileCount = tileCount
         self.birdTypes = birdTypes
+        self.getCoins = getCoins  # () -> how many coins there are
+        self.spendCoins = spendCoins  # (amount) -> takes them away
         self.enabled = False  # edit mode
         self.eraser = False
         self.picked = None  # ("tile", index), ("bird", index) or None
@@ -44,13 +46,27 @@ class Editor:
                 return bird
         return None
 
-    def canPlaceBird(self, cell, moving=None):
-        """Birds only go on grass (tile 0), one per cell. `moving` is a bird
-        being moved: its own cell doesn't count as taken."""
-        if self.tiles[cell[1]][cell[0]][2] != 0:
+    def canPlaceBird(self, cell, birdType, moving=None):
+        """One bird per cell, on the ground its type allows: PLACE_ON "grass"
+        (tile 0) or "tiles" (any other tile). `moving` is a bird being moved:
+        its own cell doesn't count as taken."""
+        onGrass = self.tiles[cell[1]][cell[0]][2] == 0
+        if onGrass != (birdType.PLACE_ON == "grass"):
             return False
         other = self.birdAt(cell)
         return other is None or other is moving
+
+    def canAfford(self, birdType):
+        return self.getCoins() >= birdType.COST
+
+    def placeBird(self, birdType, cell):
+        """Put a new bird in `cell` and pay its COST. Returns False (and
+        places nothing) if it can't go there or there aren't enough coins."""
+        if not self.canPlaceBird(cell, birdType) or not self.canAfford(birdType):
+            return False
+        self.spendCoins(birdType.COST)
+        self.birds.append(birdType(self.cellOrigin(cell)))
+        return True
 
     # --- mouse ----------------------------------------------------------
     def press(self, pos):
@@ -96,8 +112,8 @@ class Editor:
             self._setTile(cell, 0)  # grass
         elif kind == "tile":
             self._setTile(cell, index)
-        elif kind == "bird" and self.canPlaceBird(cell):
-            self.birds.append(self.birdTypes[index](self.cellOrigin(cell)))
+        elif kind == "bird":
+            self.placeBird(self.birdTypes[index], cell)
 
     def _setTile(self, cell, tileIdx):
         x, y, _ = self.tiles[cell[1]][cell[0]]

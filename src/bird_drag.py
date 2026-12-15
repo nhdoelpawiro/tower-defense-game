@@ -1,8 +1,10 @@
 """Drag and drop birds: from the bottom screen's cards onto the field (a new
 bird), or a bird already on the field to another cell (moving it).
 
-Dropping on an empty grass cell places the bird (see Editor.canPlaceBird);
-anywhere else cancels the drag (a moved bird stays where it was). Moving only starts with the eraser off
+Dropping on an empty cell of the right ground (grass, or tiles for the black
+bird: see Editor.canPlaceBird) places the bird;
+a new bird also costs its COST in coins (moving one is free). Anywhere else,
+or without enough coins, the drag is cancelled (a moved bird stays put). Moving only starts with the eraser off
 and nothing picked, so it doesn't fight with painting in edit mode.
 """
 import pygame
@@ -49,18 +51,19 @@ class BirdDragger:
     def drop(self, pos):
         cell = self._target(pos)
         if cell is not None:
-            origin = self.editor.cellOrigin(cell)
             if self.moving is not None:
-                self.moving.origin = origin
+                self.moving.origin = self.editor.cellOrigin(cell)
             else:
-                self.editor.birds.append(self.birdType(origin))
+                self.editor.placeBird(self.birdType, cell)  # pays for it
         self.birdType = self.moving = None
 
     def _target(self, pos):
         """The cell a drop at `pos` would go to, or None if it can't go there."""
         cell = self.editor.cellAt(pos)
-        if cell is None or not self.editor.canPlaceBird(cell, self.moving):
+        if cell is None or not self.editor.canPlaceBird(cell, self.birdType, self.moving):
             return None
+        if self.moving is None and not self.editor.canAfford(self.birdType):
+            return None  # a new bird you can't pay for: red outline
         return cell
 
     def draw(self, render):
