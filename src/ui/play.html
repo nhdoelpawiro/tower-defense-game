@@ -119,13 +119,13 @@
             letter-spacing: 1px;
         }
 
-        .tile-row {
+        .pick-row {
             display: flex;
             gap: 10px;
             margin-bottom: 10px;
         }
 
-        .tile-choice {
+        .pick-choice {
             display: flex;
             align-items: center;
             justify-content: center;
@@ -139,12 +139,31 @@
             cursor: pointer;
         }
 
-        .tile-choice:hover {
+        .pick-choice:hover {
             border-color: #4d6aa0;
         }
 
-        .tile-choice[aria-pressed="true"] {
+        .pick-choice[aria-pressed="true"] {
             border-color: #78f3da;
+        }
+
+        #bird-bar {
+            display: flex;
+            gap: 24px;
+        }
+
+        .bird-card {
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .bird-count {
+            margin: 0;
+            font-size: 24px;
+            font-weight: 800;
         }
     </style>
 </head>
@@ -152,7 +171,10 @@
     <div class="play">
         <div class="main">
             <div id="field" class="field"></div>
-            <div id="bottom-screen" class="bottom-screen"></div>
+            <div id="bottom-screen" class="bottom-screen">
+                <!-- filled by bird_bar.py: each bird type with a number below it -->
+                <div id="bird-bar"></div>
+            </div>
         </div>
         <div id="side-screen" class="side-screen">
             <button id="edit-button" class="edit-toggle" type="button" onclick="toggleEdit" aria-pressed="false">
@@ -165,9 +187,8 @@
             </button>
             <button id="save-button" class="side-button" type="button" onclick="saveMap">Opslaan</button>
             <button id="load-button" class="side-button" type="button" onclick="loadMap">Laden</button>
-            <p class="side-label">Tegels</p>
-            <!-- filled from TILE_TEXTURES by tile_picker.py -->
-            <div id="tile-picker"></div>
+            <!-- filled by palette.py: a "Tegels" and a "Vogels" section -->
+            <div id="picker"></div>
         </div>
     </div>
 </body>
