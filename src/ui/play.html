@@ -109,6 +109,43 @@
         .edit-toggle + .edit-toggle, .side-button {
             margin-top: 10px;
         }
+
+        .side-label {
+            margin: 20px 0 8px;
+            color: #9fb3d9;
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .tile-row {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .tile-choice {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 36px;
+            height: 36px;
+            padding: 0;
+            border: 2px solid var(--line);
+            border-radius: 4px;
+            box-sizing: border-box;
+            background: transparent;
+            cursor: pointer;
+        }
+
+        .tile-choice:hover {
+            border-color: #4d6aa0;
+        }
+
+        .tile-choice[aria-pressed="true"] {
+            border-color: #78f3da;
+        }
     </style>
 </head>
 <body>
@@ -128,6 +165,9 @@
             </button>
             <button id="save-button" class="side-button" type="button" onclick="saveMap">Opslaan</button>
             <button id="load-button" class="side-button" type="button" onclick="loadMap">Laden</button>
+            <p class="side-label">Tegels</p>
+            <!-- filled from TILE_TEXTURES by tile_picker.py -->
+            <div id="tile-picker"></div>
         </div>
     </div>
 </body>

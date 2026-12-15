@@ -7,6 +7,7 @@ from settings import *
 from domparse.page import Page
 import os
 from map_file import saveMap, loadMap, MAP_PATH
+from tile_picker import buildTilePicker, showPickedTile
 
 currentGameState = GAME_STATE_TITLE_SCREEN
 screen = None
@@ -15,6 +16,7 @@ renderTiles = None
 fieldRect = None
 birdies = None
 editMode = False  # toggled by the "Bewerken" button in the side panel
+pickedTile = None  # tile picker: the texture index to paint (None: click cycles textures)
 eraserMode = False  # "Gum" button: in edit mode, clicking/dragging paints grass
 
 def randomCells(count, width, height, cellSize):
@@ -50,12 +52,28 @@ def setEraser(on):
     eraserMode = on
     screen.query("#eraser-button").attrs["aria-pressed"] = "true" if on else "false"
 
-def toggleEraser(element):
+def setEditMode(on):
     global editMode
+    editMode = on
+    screen.query("#edit-button").attrs["aria-pressed"] = "true" if on else "false"
+
+def toggleEraser(element):
+    global pickedTile
     setEraser(not eraserMode)
-    if eraserMode and not editMode:  # erasing is an edit tool: switch edit mode on
-        editMode = True
-        screen.query("#edit-button").attrs["aria-pressed"] = "true"
+    if eraserMode:
+        setEditMode(True)  # erasing is an edit tool: switch edit mode on
+        pickedTile = None
+        showPickedTile(screen, None)
+
+def pickTile(element):
+    """Tile picker button: paint this texture. Click it again to unpick."""
+    global pickedTile
+    tileIdx = int(element.attrs["data-tile"])
+    pickedTile = None if pickedTile == tileIdx else tileIdx
+    showPickedTile(screen, pickedTile)
+    if pickedTile is not None:
+        setEditMode(True)
+        setEraser(False)
 
 def toggleEdit(element):
     global editMode
@@ -82,6 +100,7 @@ def loadButtonPress(element):
 PLAY_HANDLERS = {
     "toggleEdit": toggleEdit,
     "toggleEraser": toggleEraser,
+    "pickTile": pickTile,
     "saveMap": saveButtonPress,
     "loadMap": loadButtonPress,
 }
@@ -93,6 +112,7 @@ def setupPlayScreenArea():
     screenTiles = (screenFieldSize.width // TILE_SIZE, screenFieldSize.height // TILE_SIZE)
     # the saved map from maps/map.json, or all grass if there is none yet
     renderTiles = loadMap(screenTiles[0], screenTiles[1], len(TILE_TEXTURES))
+    buildTilePicker(screen, TILE_TEXTURES, "./src/ui")
 
 # a tile's index picks its texture from this list
 TILE_TEXTURES = [
@@ -119,8 +139,8 @@ def tileAt(pos):
     return ((pos[0] - fieldRect.x) // TILE_SIZE, (pos[1] - fieldRect.y) // TILE_SIZE)
 
 def editTileAt(pos):
-    """In edit mode: clicking a tile gives it the next texture (wraps around),
-    or grass with the eraser on. Keep the button held and drag to paint that
+    """In edit mode: clicking a tile paints the picked tile, grass with the
+    eraser on, or else the tile's next texture (wraps around). Keep the button held and drag to paint that
     texture onto more tiles."""
     global paintIdx, lastDragPos
     tile = tileAt(pos) if editMode else None
@@ -128,7 +148,12 @@ def editTileAt(pos):
         return
     tileX, tileY = tile
     x, y, tileIdx = renderTiles[tileY][tileX]
-    paintIdx = 0 if eraserMode else (tileIdx + 1) % len(TILE_TEXTURES)  # 0 = grass
+    if eraserMode:
+        paintIdx = 0  # grass
+    elif pickedTile is not None:
+        paintIdx = pickedTile
+    else:
+        paintIdx = (tileIdx + 1) % len(TILE_TEXTURES)
     renderTiles[tileY][tileX] = (x, y, paintIdx)
     lastDragPos = pos
 
