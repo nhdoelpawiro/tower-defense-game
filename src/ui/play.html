@@ -61,6 +61,54 @@
             box-sizing: border-box;
             padding: 16px;
         }
+
+        /* edit mode: a radio-style on/off toggle */
+        .edit-toggle, .side-button {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            width: 100%;
+            box-sizing: border-box;
+            padding: 10px 12px;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            background: transparent;
+            color: var(--text);
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .edit-toggle:hover, .side-button:hover {
+            background: #22355a;
+        }
+
+        .radio {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 18px;
+            height: 18px;
+            border: 2px solid #78f3da;
+            border-radius: 50%;
+            box-sizing: border-box;
+        }
+
+        .radio-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #78f3da;
+            visibility: hidden;
+        }
+
+        .edit-toggle[aria-pressed="true"] .radio-dot {
+            visibility: visible;
+        }
+
+        .edit-toggle + .edit-toggle, .side-button {
+            margin-top: 10px;
+        }
     </style>
 </head>
 <body>
@@ -69,7 +117,18 @@
             <div id="field" class="field"></div>
             <div id="bottom-screen" class="bottom-screen"></div>
         </div>
-        <div id="side-screen" class="side-screen"></div>
+        <div id="side-screen" class="side-screen">
+            <button id="edit-button" class="edit-toggle" type="button" onclick="toggleEdit" aria-pressed="false">
+                <span class="radio"><span class="radio-dot"></span></span>
+                Bewerken
+            </button>
+            <button id="eraser-button" class="edit-toggle" type="button" onclick="toggleEraser" aria-pressed="false">
+                <span class="radio"><span class="radio-dot"></span></span>
+                Gum
+            </button>
+            <button id="save-button" class="side-button" type="button" onclick="saveMap">Opslaan</button>
+            <button id="load-button" class="side-button" type="button" onclick="loadMap">Laden</button>
+        </div>
     </div>
 </body>
 </html>
