@@ -14,6 +14,9 @@ from palette import buildPicker, pickOf, showPicked
 from editor import Editor
 from bird_bar import buildBirdBar
 from bird_drag import BirdDragger
+from pig_spawner import PigSpawner
+from pig_walker import PigWalker
+from combat import Combat
 
 currentGameState = GAME_STATE_TITLE_SCREEN
 screen = None
@@ -22,6 +25,10 @@ fieldRect = None
 birdies = None
 editor = None  # the play field's tiles and placed birds, and the edit tools (editor.py)
 dragger = None  # drag and drop of birds (bird_drag.py)
+spawner = None  # puts pigs on the tegel_2 tiles (pig_spawner.py)
+walker = None  # makes the pigs walk along the path to the nest (pig_walker.py)
+combat = None  # birds shooting pigs, and the black bird exploding (combat.py)
+piggies = None
 coins = STARTING_COINS  # shown next to the coin in the side panel when edit mode is off
 
 def randomCells(count, width, height, cellSize):
@@ -124,7 +131,7 @@ PLAY_HANDLERS = {
 }
 
 def setupPlayScreenArea():
-    global screen, render, fieldRect, birdies, editor, dragger
+    global screen, render, fieldRect, birdies, editor, dragger, spawner, piggies, walker, combat
     screen = Page("./src/ui/play.html", (render.width, render.height), PLAY_HANDLERS)
     screenFieldSize = fieldRect = screen.rect("field")
     screenTiles = (screenFieldSize.width // TILE_SIZE, screenFieldSize.height // TILE_SIZE)
@@ -139,6 +146,10 @@ def setupPlayScreenArea():
     ], "./src/ui")
     buildBirdBar(screen, BIRD_TYPES, "./src/ui")
     dragger = BirdDragger(editor, screen, BIRD_TYPES)
+    spawner = PigSpawner(editor, TILE_TEXTURES.index("./assets/tegel_2.png"))
+    piggies = spawner.pigs  # the pigs it places are drawn from here
+    walker = PigWalker(editor, piggies, TILE_TEXTURES.index("./assets/vogel_nest.png"))
+    combat = Combat(editor, piggies, earnCoins=lambda amount: setCoins(coins + amount))
     setCoins(coins)
 
 # a tile's index picks its texture from this list
@@ -148,6 +159,7 @@ TILE_TEXTURES = [
     "./assets/tegel_2.png",
     "./assets/tegel_3.png",
     "./assets/tegel_4.png",
+    "./assets/vogel_nest.png",  # the birds' nest
 ]
 
 # birds you can place; each class needs a TEXTURE (its picture) and a COST in coins
@@ -165,7 +177,7 @@ def renderTile(x, y, tileIdx):
     render.drawTexture((x, y), (TILE_SIZE, TILE_SIZE), TILE_TEXTURES[tileIdx])
 
 def main():
-    global screen, currentGameState, render, birdies
+    global screen, currentGameState, render, birdies, piggies
     render = renderer.Renderer(1280, 720)
     previousGameState = GAME_STATE_SIZE
     # positions = randomCells(20, render.width, render.height, birds.bird.Bird.SIZE)
@@ -204,6 +216,10 @@ def main():
             else:
                 raise RuntimeError("Fuck you, do your job")
             previousGameState = currentGameState
+        if spawner is not None:
+            spawner.update(pygame.time.get_ticks())
+            walker.update(pygame.time.get_ticks())
+            combat.update(pygame.time.get_ticks())
         render.fillBackground(255, 0, 255)
         if screen is not None:
             screen.draw(render.window)
@@ -211,9 +227,13 @@ def main():
             for row in editor.tiles:
                 for tile in row:
                     renderTile(tile[0], tile[1], tile[2])
+        for piggy in piggies:
+            piggy.draw(render)
         for birdie in birdies:
             if dragger is None or birdie is not dragger.moving:  # a moved bird follows the mouse
                 birdie.draw(render)
+        if combat is not None:
+            combat.draw(render)  # shots and explosions
         if dragger is not None:
             dragger.draw(render)
         render.flip()

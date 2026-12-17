@@ -11,6 +11,7 @@ places depends on the tool:
 Hold the button and drag to do the same to every cell the mouse passes.
 """
 from settings import TILE_SIZE
+from guns import randomGun
 
 
 class Editor:
@@ -65,7 +66,10 @@ class Editor:
         if not self.canPlaceBird(cell, birdType) or not self.canAfford(birdType):
             return False
         self.spendCoins(birdType.COST)
-        self.birds.append(birdType(self.cellOrigin(cell)))
+        bird = birdType(self.cellOrigin(cell))
+        if birdType.BOMB_RADIUS is None:
+            bird.gun = randomGun(birdType, self.birdTypes)
+        self.birds.append(bird)
         return True
 
     # --- mouse ----------------------------------------------------------
